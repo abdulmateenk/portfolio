@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin</title>
-<style>*{box-sizing:border-box}body{margin:0 auto;max-width:720px;padding:20px 14px 100px;background:#070805;color:#fff;font:15px/1.5 Arial,sans-serif}input,textarea,select,button{font:inherit;padding:10px;border-radius:9px;border:1px solid #333b16;background:#10130a;color:#fff}input,textarea,select{width:100%;margin:3px 0 10px}button{cursor:pointer}.go{background:#c6e22e;color:#08090c;font-weight:700}nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.card{border:1px solid #2b3018;border-radius:12px;padding:14px;margin:12px 0}.card img{display:block;max-width:140px;max-height:120px;margin:4px 0 8px}input[type=checkbox]{width:auto;margin-right:8px}#bar{position:fixed;bottom:0;left:0;right:0;padding:12px;background:#10130a;text-align:center}#msg{color:#c6e22e;margin:0 12px}[hidden]{display:none!important}</style></head><body>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:720px;padding:20px 14px 100px;background:#070805;color:#fff;font:15px/1.5 Arial,sans-serif}input,textarea,select,button{font:inherit;padding:10px;border-radius:9px;border:1px solid #333b16;background:#10130a;color:#fff}input,textarea,select{width:100%;margin:3px 0 10px}button{cursor:pointer}.go{background:#c6e22e;color:#08090c;font-weight:700}nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.card{border:1px solid #2b3018;border-radius:12px;padding:14px;margin:12px 0}.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}.thumbs img{width:100%;height:150px;object-fit:contain;max-width:none;max-height:none}.thumbs button{padding:4px 10px}.card img{display:block;max-width:140px;max-height:120px;margin:4px 0 8px}input[type=checkbox]{width:auto;margin-right:8px}#bar{position:fixed;bottom:0;left:0;right:0;padding:12px;background:#10130a;text-align:center}#msg{color:#c6e22e;margin:0 12px}[hidden]{display:none!important}</style></head><body>
 <h1>Portfolio admin</h1>
 <form id="login"><label>Password<input id="pw" type="password" required></label><button class="go">Sign in</button></form>
 <nav id="tabs"></nav><main id="main"></main>
@@ -13,17 +13,40 @@ const TABS={'Landing page':{obj:'hero',f:['highlight','title','role','text:area'
 'Software':{list:'software',f:['name','logo:image']},'Graphic design':{list:'posts',cols:[3,2,4],f:['title','brand','image:image','wide:check','home:check']},
 'Websites':{list:'websites',cols:[1,2,3],f:['title','description:area','link','image:image']},'ERP systems':{list:'erp',cols:[1,2,3],f:['title','description:area','link','image:image']}};
 const LABEL={highlight:'Highlighted word (with the eyes)',title:'Title / rest of headline',role:'Line under headline',text:'Intro text',connectTitle:'Connect section title',connectText:'Connect section text',whatsapp:'WhatsApp number',wide:'Full-width banner',home:'Show on landing page'};
-function shrink(file){return new Promise((ok,no)=>{if(file.type==='image/svg+xml'){if(file.size>1e5)return no(new Error('SVG must be under 100 KB'));const r=new FileReader();r.onload=()=>ok(r.result);return r.readAsDataURL(file)}
-const i=new Image();i.onload=()=>{const k=Math.min(1,1400/i.width),c=el('canvas',{width:i.width*k,height:i.height*k});c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL(file.type==='image/png'?'image/png':'image/jpeg',.86))};i.onerror=()=>no(new Error('Cannot read that image'));i.src=URL.createObjectURL(file)})}
+// any PNG/JPEG becomes WebP; FileReader is allowed by the site's security rules
+const read=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+async function shrink(file){const src=await read(file);
+ if(file.type==='image/svg+xml'){if(file.size>1e5)throw new Error('SVG must be under 100 KB');return src}
+ const i=new Image();await new Promise((ok,no)=>{i.onload=ok;i.onerror=()=>no(new Error(file.name+': please use PNG, JPEG or WebP'));i.src=src});
+ let k=Math.min(1,1600/i.width,16000/i.height),q=.86,out;
+ do{const c=el('canvas',{width:Math.round(i.width*k),height:Math.round(i.height*k)});c.getContext('2d').drawImage(i,0,0,c.width,c.height);out=c.toDataURL('image/webp',q);q-=.1;k*=.9}while(out.length>3e6&&q>.3);
+ return out}
+function swap(list,a,b){if(list[b])[list[a],list[b]]=[list[b],list[a]]}
+const btn=(textContent,onclick,className='')=>el('button',{type:'button',textContent,onclick,className});
+function remove(label,fn){let sure;const b=btn(label,()=>{if(!sure){sure=1;b.textContent='Tap again';return}fn();draw()});return b}
+function tick(o,key,label){return el('label',{},el('input',{type:'checkbox',checked:!!o[key],onchange:e=>o[key]=e.target.checked}),label)}
+function projects(m){
+ const names=[...new Set([...C.names||[],...C.posts.map(p=>p.brand||'Other')])];C.names=names;
+ const regroup=()=>{C.posts=names.flatMap(n=>C.posts.filter(p=>(p.brand||'Other')===n));draw()};
+ names.forEach((name,n)=>{const imgs=C.posts.filter(p=>(p.brand||'Other')===name);
+  const rename=el('input',{value:name,onchange:e=>{const v=e.target.value.trim();if(!v||names.includes(v))return draw();imgs.forEach(p=>p.brand=v);names[n]=v;draw()}});
+  const add=el('input',{type:'file',accept:'image/png,image/jpeg,image/webp',multiple:true,onchange:async e=>{for(const f of e.target.files){try{say('Converting '+f.name);C.posts.push({brand:name,title:f.name.replace(/\.[^.]+$/,''),image:await shrink(f)})}catch(x){say(x.message);continue}say('Added. Tap Save changes.')}regroup()}});
+  const move=(p,d)=>{const q=imgs[imgs.indexOf(p)+d];if(q)swap(C.posts,C.posts.indexOf(p),C.posts.indexOf(q));draw()};
+  m.append(el('div',{className:'card'},el('label',{},'Project name',rename),el('label',{},'Add images (select many at once)',add),
+   el('div',{className:'thumbs'},...imgs.map(p=>el('div',{},el('img',{src:p.image,alt:''}),el('input',{value:p.title||'',placeholder:'Title',oninput:e=>p.title=e.target.value}),tick(p,'home','Landing page'),tick(p,'wide','Full width'),btn('←',()=>move(p,-1)),btn('→',()=>move(p,1)),remove('✕',()=>C.posts.splice(C.posts.indexOf(p),1))))),
+   btn('↑ Project',()=>{swap(names,n,n-1);regroup()}),btn('↓ Project',()=>{swap(names,n,n+1);regroup()}),remove('Delete project',()=>{C.posts=C.posts.filter(p=>!imgs.includes(p));names.splice(n,1)})))});
+ m.append(btn('+ New project',()=>{let k=1;while(names.includes('New project '+k))k++;names.push('New project '+k);draw()},'go'))}
 function field(o,def){const [k,type]=def.split(':'),name=LABEL[k]||k[0].toUpperCase()+k.slice(1);
  if(type==='check')return el('label',{},el('input',{type:'checkbox',checked:!!o[k],onchange:e=>o[k]=e.target.checked}),name,el('br'));
  if(type==='image'){const img=el('img',{src:o[k]||'',alt:''});return el('label',{},name,img,el('input',{type:'file',accept:'image/*',onchange:async e=>{try{o[k]=img.src=await shrink(e.target.files[0])}catch(x){say(x.message)}}}))}
  return el('label',{},name,el(type?'textarea':'input',{value:o[k]||'',rows:3,oninput:e=>o[k]=e.target.value}))}
 function draw(){$('tabs').replaceChildren(...Object.keys(TABS).map(t=>el('button',{textContent:t,className:t===tab?'go':'',onclick:()=>{tab=t;draw()}})));
  const s=TABS[tab],m=$('main');m.replaceChildren();
- if(s.obj)return m.append(...s.f.map(f=>field(C[s.obj],f)));
+ if(s.obj){m.append(...s.f.map(f=>field(C[s.obj],f)));
+  if(s.obj==='hero')m.append(el('h3',{textContent:'Images on the landing page'}),el('div',{className:'thumbs'},...C.posts.map(p=>el('label',{},el('img',{src:p.image,alt:''}),tick(p,'home',p.title||p.brand)))));return}
  const list=C[s.list];
  if(s.cols){const sel=el('select',{onchange:e=>C.cols[s.list]=+e.target.value},...s.cols.map(n=>el('option',{value:n,textContent:n+' per row'})));sel.value=C.cols[s.list]||s.cols[0];m.append(el('label',{},'Grid on desktop',sel))}
+ if(s.list==='posts')return projects(m);
  const move=(i,d)=>{const j=i+d;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];draw()};
  list.forEach((o,i)=>{let sure;const rm=el('button',{textContent:'Delete',onclick:()=>{if(!sure){sure=1;rm.textContent='Tap again';return}list.splice(i,1);draw()}});
   m.append(el('div',{className:'card'},...s.f.filter(f=>!(o.builtin&&f.startsWith('image'))).map(f=>field(o,f)),el('button',{textContent:'↑ Up',onclick:()=>move(i,-1)}),' ',el('button',{textContent:'↓ Down',onclick:()=>move(i,1)}),' ',rm))});
