@@ -25,12 +25,16 @@ function swap(list,a,b){if(list[b])[list[a],list[b]]=[list[b],list[a]]}
 const btn=(textContent,onclick,className='')=>el('button',{type:'button',textContent,onclick,className});
 function remove(label,fn){let sure;const b=btn(label,()=>{if(!sure){sure=1;b.textContent='Tap again';return}fn();draw()});return b}
 function tick(o,key,label){return el('label',{},el('input',{type:'checkbox',checked:!!o[key],onchange:e=>o[key]=e.target.checked}),label)}
+let cat='';
+const CATS={'':'Social media posts',vectors:'Vectors',merchandise:'Merchandise',logos:'Logos & branding'};
 function projects(m){
- const names=[...new Set([...C.names||[],...C.posts.map(p=>p.brand||'Other')])];C.names=names;
- const regroup=()=>{C.posts=names.flatMap(n=>C.posts.filter(p=>(p.brand||'Other')===n));draw()};
- names.forEach((name,n)=>{const imgs=C.posts.filter(p=>(p.brand||'Other')===name);
+ const here=p=>(p.cat||'')===cat;C.names=C.names&&!Array.isArray(C.names)?C.names:{};
+ m.append(el('div',{className:'thumbs'},...Object.keys(CATS).map(k=>btn(CATS[k],()=>{cat=k;draw()},k===cat?'go':''))));
+ const names=[...new Set([...C.names[cat]||[],...C.posts.filter(here).map(p=>p.brand||'Other')])];C.names[cat]=names;
+ const regroup=()=>{C.posts=[...C.posts.filter(p=>!here(p)),...names.flatMap(n=>C.posts.filter(p=>here(p)&&(p.brand||'Other')===n))];draw()};
+ names.forEach((name,n)=>{const imgs=C.posts.filter(p=>here(p)&&(p.brand||'Other')===name);
   const rename=el('input',{value:name,onchange:e=>{const v=e.target.value.trim();if(!v||names.includes(v))return draw();imgs.forEach(p=>p.brand=v);names[n]=v;draw()}});
-  const add=el('input',{type:'file',accept:'image/png,image/jpeg,image/webp',multiple:true,onchange:async e=>{for(const f of e.target.files){try{say('Converting '+f.name);C.posts.push({brand:name,title:f.name.replace(/\.[^.]+$/,''),image:await shrink(f)})}catch(x){say(x.message);continue}say('Added. Tap Save changes.')}regroup()}});
+  const add=el('input',{type:'file',accept:'image/png,image/jpeg,image/webp',multiple:true,onchange:async e=>{for(const f of e.target.files){try{say('Converting '+f.name);C.posts.push({cat,brand:name,title:f.name.replace(/\.[^.]+$/,''),image:await shrink(f)})}catch(x){say(x.message);continue}say('Added. Tap Save changes.')}regroup()}});
   const move=(p,d)=>{const q=imgs[imgs.indexOf(p)+d];if(q)swap(C.posts,C.posts.indexOf(p),C.posts.indexOf(q));draw()};
   m.append(el('div',{className:'card'},el('label',{},'Project name',rename),el('label',{},'Add images (select many at once)',add),
    el('div',{className:'thumbs'},...imgs.map(p=>el('div',{},el('img',{src:p.image,alt:''}),el('input',{value:p.title||'',placeholder:'Title',oninput:e=>p.title=e.target.value}),tick(p,'home','Landing page'),tick(p,'wide','Full width'),btn('←',()=>move(p,-1)),btn('→',()=>move(p,1)),remove('✕',()=>C.posts.splice(C.posts.indexOf(p),1))))),
