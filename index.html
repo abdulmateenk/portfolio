@@ -355,6 +355,9 @@ body,button,input{font-family:Manrope,Arial,sans-serif}
   </div>
   <div class="links rv"><a href="#graphic-design">Graphic design</a><a href="#websites">Websites</a><a href="#erp-systems">ERP systems</a></div>
  </section></div></section>
+<section class="view" id="v-vectors" aria-label="Vectors"><div class="wrap"><div class="scene"><h1 class="sr">Vectors</h1><p class="cap">Illustration and vector artwork.</p></div><section><div class="gal"></div></section></div></section>
+<section class="view" id="v-merchandise" aria-label="Merchandise"><div class="wrap"><div class="scene"><h1 class="sr">Merchandise</h1><p class="cap">Apparel, mugs and branded products.</p></div><section><div class="gal"></div></section></div></section>
+<section class="view" id="v-logos" aria-label="Logos &amp; branding"><div class="wrap"><div class="scene"><h1 class="sr">Logos &amp; branding</h1><p class="cap">Logo marks and brand identity.</p></div><section><div class="gal"></div></section></div></section>
 </main>
 <!-- ============ FOOTER ============ -->
 <footer class="site"><div class="wrap"><a class="logo" href="#home" aria-label="Home">Abdul Mateen</a><nav aria-label="Footer"><a href="#home">Home</a><a href="#graphic-design">Graphic design</a><a href="#websites">Websites</a><a href="#erp-systems">ERP systems</a><a href="#contact">Contact</a></nav><small>&copy; 2026 Abdul Mateen. All rights reserved.</small></div></footer>
@@ -363,9 +366,9 @@ body,button,input{font-family:Manrope,Arial,sans-serif}
 <script>
 (function(){
 history.scrollRestoration='manual';
-var VIEWS=['home','graphic-design','social-posts','websites','erp-systems','contact'];
-var TITLE={'home':'Abdul Mateen | Graphic Designer, ERP Systems & Websites','graphic-design':'Graphic design portfolio | Abdul Mateen','social-posts':'Social media post design | Abdul Mateen','websites':'Website projects | Abdul Mateen','erp-systems':'ERP systems | Abdul Mateen','contact':'Contact | Abdul Mateen, Graphic Designer'};
-var PARENT={'social-posts':'graphic-design'};
+var VIEWS=['home','graphic-design','social-posts','websites','erp-systems','contact','vectors','merchandise','logos'];
+var TITLE={'home':'Abdul Mateen | Graphic Designer, ERP Systems & Websites','graphic-design':'Graphic design portfolio | Abdul Mateen','social-posts':'Social media post design | Abdul Mateen','websites':'Website projects | Abdul Mateen','erp-systems':'ERP systems | Abdul Mateen','contact':'Contact | Abdul Mateen, Graphic Designer','vectors':'Vectors | Abdul Mateen','merchandise':'Merchandise | Abdul Mateen','logos':'Logos & branding | Abdul Mateen'};
+var PARENT={'social-posts':'graphic-design','vectors':'graphic-design','merchandise':'graphic-design','logos':'graphic-design'};
 var de=document.documentElement,hd=document.querySelector('header.site'),mb=document.getElementById('mb');
 function top_(){de.classList.toggle('top',scrollY<innerHeight*.6)}
 function route(){var h=location.hash.slice(1);if(VIEWS.indexOf(h)<0)h='home';if(de.getAttribute('data-v')===h)return;
@@ -395,7 +398,7 @@ if('IntersectionObserver' in window){
 var its=[].slice.call(document.querySelectorAll('#v-social-posts .it')),lb=document.getElementById('lb'),lbi=lb.querySelector('img'),cur=0;
 function show(i){cur=(i+its.length)%its.length;var im=its[cur].querySelector('img');lbi.src=im.src;lbi.alt=im.alt;lb.hidden=false;de.style.overflow='hidden'}
 function hide(){lb.hidden=true;de.style.overflow=''}
-document.getElementById('v-social-posts').addEventListener('click',function(e){var f=e.target.closest('.it');if(!f)return;its=[].slice.call(this.querySelectorAll('.it'));show(its.indexOf(f))});
+['social-posts','vectors','merchandise','logos'].forEach(function(v){document.getElementById('v-'+v).addEventListener('click',function(e){var f=e.target.closest('.it');if(!f)return;its=[].slice.call(this.querySelectorAll('.it'));show(its.indexOf(f))})});
 lb.querySelector('.x').onclick=hide;lb.querySelector('.p').onclick=function(e){e.stopPropagation();show(cur-1)};lb.querySelector('.n').onclick=function(e){e.stopPropagation();show(cur+1)};
 lb.addEventListener('click',function(e){if(e.target===lb)hide()});
 var sx=0;lb.addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
@@ -456,11 +459,17 @@ $$('a[href*="wa.me"]').forEach(function(a){a.href='https://wa.me/'+wa;var b=a.qu
 var ul=$('.tools');ul.textContent='';(C.software||[]).forEach(function(s){var li=el('li',/photoshop/i.test(s.name)?'dk':'');li.tabIndex=0;li.appendChild(s.logo?img(s.logo):el('i','',(s.name||'').slice(0,2)));li.appendChild(el('span','',s.name));ul.appendChild(li)});
 var page=$('#v-social-posts'),grids=$$('#v-social-posts .grid');
 if(grids.length){var host=grids[0].parentNode,mark=el('div');host.insertBefore(mark,grids[0].previousElementSibling);
- $$('#v-social-posts .grid,#v-social-posts .sh').forEach(function(x){x.remove()});
- var made={};(C.posts||[]).forEach(function(p){var b=p.brand||'Other';if(!made[b]){var sh=el('div','sh');sh.appendChild(el('h2','',b));var g=el('div','grid');g.dataset.cols=cols.posts||3;host.insertBefore(sh,mark);host.insertBefore(g,mark);made[b]=g}
+ $$('#v-social-posts .grid,#v-social-posts .sh,#v-social-posts .it').forEach(function(x){x.remove()});
+ var made={};(C.posts||[]).filter(function(p){return !p.cat}).forEach(function(p){var b=p.brand||'Other';if(!made[b]){var sh=el('div','sh');sh.appendChild(el('h2','',b));var g=el('div','grid');g.dataset.cols=cols.posts||3;host.insertBefore(sh,mark);host.insertBefore(g,mark);made[b]=g}
   var f=el('figure','it'+(p.wide?' wide':''));f.appendChild(img(p.image,p.title));var cap=el('figcaption');cap.appendChild(el('span','',p.title));cap.appendChild(el('span','',b));f.appendChild(cap);made[b].appendChild(f)});
  var lead=page.querySelector('.cap');if(lead)lead.textContent='Tap any post to view it full size.'}
-var car=$('#car');car.textContent='';(C.posts||[]).filter(function(p){return p.home}).forEach(function(p){var a=el('a','slide');a.href='#social-posts';a.appendChild(img(p.image,p.title));car.appendChild(a)});car.dispatchEvent(new Event('scroll'));
+['vectors','merchandise','logos'].forEach(function(k,n){var items=(C.posts||[]).filter(function(p){return p.cat===k}),gal=$('#v-'+k+' .gal'),made={};
+ items.forEach(function(p){var b=p.brand||'Other';if(!made[b]){var sh=el('div','sh');sh.appendChild(el('h2','',b));var g=el('div','grid');g.dataset.cols=cols.posts||3;gal.appendChild(sh);gal.appendChild(g);made[b]=g}
+  var f=el('figure','it'+(p.wide?' wide':''));f.appendChild(img(p.image,p.title));var cap=el('figcaption');cap.appendChild(el('span','',p.title));cap.appendChild(el('span','',b));f.appendChild(cap);made[b].appendChild(f)});
+ var card=$('#v-graphic-design .cat.s'+(n+1));if(!card||!items.length)return;var a=el('a',card.className);a.href='#'+k;while(card.firstChild)a.appendChild(card.firstChild);
+ var th=a.querySelector('.th');th.textContent='';th.appendChild(img(items[0].image,''));a.querySelector('p').textContent=items.length+(items.length>1?' designs':' design')+' · View';card.replaceWith(a)});
+var count=(C.posts||[]).filter(function(p){return !p.cat}).length,info=$('#v-graphic-design a[href="#social-posts"] p');if(info)info.textContent=count+' designs';
+var car=$('#car');car.textContent='';(C.posts||[]).filter(function(p){return p.home}).forEach(function(p){var a=el('a','slide');a.href='#'+(p.cat||'social-posts');a.appendChild(img(p.image,p.title));car.appendChild(a)});car.dispatchEvent(new Event('scroll'));
 function projects(items,sel,n){var sec=$(sel);if(!sec)return;var built=sec.querySelector('.proj'),before=sec.querySelector('.more,.box'),wrap=el('div','cg');wrap.dataset.cols=n||1;sec.insertBefore(wrap,before||null);
  items.forEach(function(x){
   if(x.builtin&&built){built.querySelector('h2').textContent=x.title;built.querySelector('.lead').textContent=x.description;wrap.appendChild(built);var l=built.querySelector('a[href^="http"]');if(l&&safe(x.link))l.href=x.link;built=null;return}
@@ -480,7 +489,8 @@ projects(C.websites||[],'#v-websites section',cols.websites);projects(C.erp||[],
 }).catch(function(e){console.error(e)});
 })();
 </script>
-<style>.cg{display:grid;gap:20px;margin:24px 0}.cg>.pj{margin:0}
+<style>a.cat.soon .th{padding:0;overflow:hidden}a.cat.soon .th img{width:100%;height:100%;object-fit:cover}
+.cg{display:grid;gap:20px;margin:24px 0}.cg>.pj{margin:0}
 @media (min-width:901px){.grid[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}.grid[data-cols="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
 .cg[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}.cg[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.cg:not([data-cols="1"])>.proj{grid-template-columns:1fr;gap:20px;align-content:start}}</style>
 </body>
