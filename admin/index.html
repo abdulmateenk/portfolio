@@ -1,19 +1,46 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin</title>
-<style>*{box-sizing:border-box}body{margin:0 auto;max-width:520px;padding:24px 16px;background:#070805;color:#fff;font:16px/1.5 Arial,sans-serif}input,select,textarea,button{width:100%;font:inherit;margin:6px 0 14px;padding:12px;border-radius:10px;border:1px solid #333b16;background:#10130a;color:#fff}button{background:#c6e22e;color:#08090c;font-weight:700;cursor:pointer}li{display:flex;gap:12px;align-items:center}li button{width:auto;margin:4px 0 4px auto}ul{padding:0;list-style:none}[hidden]{display:none}#msg{color:#c6e22e}</style></head><body>
-<h1>Portfolio admin</h1><p id="msg" role="status"></p>
-<form id="login"><label>Password<input id="pw" type="password" required></label><button>Sign in</button></form>
-<div id="panel" hidden><button id="out">Sign out</button><form id="add">
-<label>Type<select id="type"><option value="website">Website</option><option value="erp">ERP system</option></select></label>
-<label>Title<input id="title" required maxlength="100"></label>
-<label>Description<textarea id="desc" rows="3" maxlength="600"></textarea></label>
-<label>Link (optional)<input id="link" type="url" placeholder="https://"></label>
-<label>Screenshot (max 3 MB)<input id="file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
-<button>Add project</button></form><h2>Your projects</h2><ul id="list"></ul></div>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:720px;padding:20px 14px 100px;background:#070805;color:#fff;font:15px/1.5 Arial,sans-serif}input,textarea,select,button{font:inherit;padding:10px;border-radius:9px;border:1px solid #333b16;background:#10130a;color:#fff}input,textarea,select{width:100%;margin:3px 0 10px}button{cursor:pointer}.go{background:#c6e22e;color:#08090c;font-weight:700}nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.card{border:1px solid #2b3018;border-radius:12px;padding:14px;margin:12px 0}.card img{display:block;max-width:140px;max-height:120px;margin:4px 0 8px}input[type=checkbox]{width:auto;margin-right:8px}#bar{position:fixed;bottom:0;left:0;right:0;padding:12px;background:#10130a;text-align:center}#msg{color:#c6e22e;margin:0 12px}[hidden]{display:none!important}</style></head><body>
+<h1>Portfolio admin</h1>
+<form id="login"><label>Password<input id="pw" type="password" required></label><button class="go">Sign in</button></form>
+<nav id="tabs"></nav><main id="main"></main>
+<div id="bar"><span id="msg" role="status"></span><button id="save" class="go" hidden>Save changes</button> <button id="out" hidden>Sign out</button></div>
 <script>
 const $=i=>document.getElementById(i),say=t=>$('msg').textContent=t;
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 async function api(url,method='GET',data){const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:data&&JSON.stringify(data)}),j=await r.json();if(!r.ok)throw new Error(j.error);return j}
-async function show(){const l=await api('/api/projects');$('list').textContent='';l.forEach(p=>{const li=document.createElement('li'),b=document.createElement('button');li.textContent=p.title+' ('+p.type+')';b.textContent='Delete';let sure=false;b.onclick=async()=>{if(!sure){sure=true;b.textContent='Tap again';return}try{await api('/api/projects?id='+p.id,'DELETE');show()}catch(e){say(e.message)}};li.append(b);$('list').append(li)})}
-$('login').onsubmit=async e=>{e.preventDefault();try{await api('/api/login','POST',{password:$('pw').value});$('login').hidden=true;$('panel').hidden=false;say('');show()}catch(x){say(x.message)}};
-$('add').onsubmit=e=>{e.preventDefault();const f=$('file').files[0];if(f.size>3e6)return say('Image is larger than 3 MB');const r=new FileReader();r.onload=async()=>{try{await api('/api/projects','POST',{type:$('type').value,title:$('title').value,description:$('desc').value,link:$('link').value,image:r.result});$('add').reset();say('Project added');show()}catch(x){say(x.message)}};r.readAsDataURL(f)};
+let C,tab='Landing page';
+const TABS={'Landing page':{obj:'hero',f:['highlight','title','role','text:area','connectTitle','connectText:area']},'Contact':{obj:'contact',f:['email','whatsapp']},
+'Software':{list:'software',f:['name','logo:image']},'Graphic design':{list:'posts',cols:[3,2,4],f:['title','brand','image:image','wide:check','home:check']},
+'Websites':{list:'websites',cols:[1,2,3],f:['title','description:area','link','image:image']},'ERP systems':{list:'erp',cols:[1,2,3],f:['title','description:area','link','image:image']}};
+const LABEL={highlight:'Highlighted word (with the eyes)',title:'Title / rest of headline',role:'Line under headline',text:'Intro text',connectTitle:'Connect section title',connectText:'Connect section text',whatsapp:'WhatsApp number',wide:'Full-width banner',home:'Show on landing page'};
+function shrink(file){return new Promise((ok,no)=>{if(file.type==='image/svg+xml'){if(file.size>1e5)return no(new Error('SVG must be under 100 KB'));const r=new FileReader();r.onload=()=>ok(r.result);return r.readAsDataURL(file)}
+const i=new Image();i.onload=()=>{const k=Math.min(1,1400/i.width),c=el('canvas',{width:i.width*k,height:i.height*k});c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL(file.type==='image/png'?'image/png':'image/jpeg',.86))};i.onerror=()=>no(new Error('Cannot read that image'));i.src=URL.createObjectURL(file)})}
+function field(o,def){const [k,type]=def.split(':'),name=LABEL[k]||k[0].toUpperCase()+k.slice(1);
+ if(type==='check')return el('label',{},el('input',{type:'checkbox',checked:!!o[k],onchange:e=>o[k]=e.target.checked}),name,el('br'));
+ if(type==='image'){const img=el('img',{src:o[k]||'',alt:''});return el('label',{},name,img,el('input',{type:'file',accept:'image/*',onchange:async e=>{try{o[k]=img.src=await shrink(e.target.files[0])}catch(x){say(x.message)}}}))}
+ return el('label',{},name,el(type?'textarea':'input',{value:o[k]||'',rows:3,oninput:e=>o[k]=e.target.value}))}
+function draw(){$('tabs').replaceChildren(...Object.keys(TABS).map(t=>el('button',{textContent:t,className:t===tab?'go':'',onclick:()=>{tab=t;draw()}})));
+ const s=TABS[tab],m=$('main');m.replaceChildren();
+ if(s.obj)return m.append(...s.f.map(f=>field(C[s.obj],f)));
+ const list=C[s.list];
+ if(s.cols){const sel=el('select',{onchange:e=>C.cols[s.list]=+e.target.value},...s.cols.map(n=>el('option',{value:n,textContent:n+' per row'})));sel.value=C.cols[s.list]||s.cols[0];m.append(el('label',{},'Grid on desktop',sel))}
+ const move=(i,d)=>{const j=i+d;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];draw()};
+ list.forEach((o,i)=>{let sure;const rm=el('button',{textContent:'Delete',onclick:()=>{if(!sure){sure=1;rm.textContent='Tap again';return}list.splice(i,1);draw()}});
+  m.append(el('div',{className:'card'},...s.f.filter(f=>!(o.builtin&&f.startsWith('image'))).map(f=>field(o,f)),el('button',{textContent:'↑ Up',onclick:()=>move(i,-1)}),' ',el('button',{textContent:'↓ Down',onclick:()=>move(i,1)}),' ',rm))});
+ m.append(el('button',{className:'go',textContent:'+ Add new',onclick:()=>{list.push({});draw();scrollTo(0,document.body.scrollHeight)}}))}
+// first run: read what the website shows now
+async function defaults(){const d=new DOMParser().parseFromString(await(await fetch('/')).text(),'text/html'),q=s=>d.querySelector(s),Q=s=>[...d.querySelectorAll(s)],t=s=>q(s)?q(s).textContent.trim():'';
+ const old=await api('/api/projects').catch(()=>[]),of=type=>old.filter(p=>p.type===type).map(({title,description,link,image})=>({title,description,link,image}));
+ return {cols:{},hero:{highlight:t('.idea'),title:t('.intro h1').replace(t('.idea'),''),role:t('.intro .role'),text:t('.intro p:not(.role)'),connectTitle:t('.connect h2'),connectText:t('.connect p')},
+ contact:{email:(q('a[href^="mailto:"]')?.getAttribute('href')||'').slice(7),whatsapp:'03242027133'},
+ software:Q('.tools li').map(li=>({name:li.textContent.trim().replace(/^(In|Fl)(?=InPage|Google)/,''),logo:li.querySelector('img')?.getAttribute('src')||''})),
+ posts:Q('#v-social-posts .it').map(f=>({title:f.querySelector('figcaption span')?.textContent||'',brand:f.querySelector('figcaption span+span')?.textContent||'',image:f.querySelector('img').getAttribute('src'),wide:f.classList.contains('wide'),home:true})),
+ websites:[{builtin:true,title:t('.proj h2'),description:t('.proj .lead'),link:'https://goldeninteriors.pk'},...of('website')],erp:of('erp')}}
+async function open_(){const saved=await api('/api/content');C=saved.hero?saved:await defaults();$('login').hidden=true;$('save').hidden=$('out').hidden=false;draw()}
+$('login').onsubmit=async e=>{e.preventDefault();try{say('Signing in…');await api('/api/login','POST',{password:$('pw').value});await open_();say('')}catch(x){say(x.message)}};
+$('save').onclick=async()=>{$('save').disabled=true;try{
+ // upload new pictures first, then save the text
+ for(const item of [...C.software,...C.posts,...C.websites,...C.erp])for(const k of ['image','logo'])if(/^data:image\/(jpeg|png|webp)/.test(item[k]||'')){say('Uploading images…');item[k]=(await api('/api/content','POST',{image:item[k]})).url}
+ await api('/api/content','PUT',C);say('Saved. Refresh your website to see it.')}catch(x){say(x.message)}$('save').disabled=false};
 $('out').onclick=async()=>{await api('/api/login','DELETE');location.reload()};
 </script></body></html>
